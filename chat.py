@@ -15,9 +15,6 @@ from model.segment_anything.utils.transforms import ResizeLongestSide
 from utils.utils import (DEFAULT_IM_END_TOKEN, DEFAULT_IM_START_TOKEN,
                          DEFAULT_IMAGE_TOKEN, IMAGE_TOKEN_INDEX)
 from transformers import TextStreamer
-
-device = "mps" if torch.backends.mps.is_available() else "cpu"
-
 def parse_args(args):
     parser = argparse.ArgumentParser(description="PixelLM chat")
     parser.add_argument("--version", default="xinlai/PixelLM-13B-llama2-v1")
@@ -146,7 +143,7 @@ def main(args):
     vision_tower.to(dtype=torch_dtype)
 
     if args.precision == "bf16":
-        model = model.bfloat16().to(device)
+        model = model.bfloat16().cuda()
     elif (
         args.precision == "fp16" and (not args.load_in_4bit) and (not args.load_in_8bit)
     ):
@@ -161,9 +158,9 @@ def main(args):
             replace_method="auto",
         )
         model = model_engine.module
-        model.model.vision_tower = vision_tower.half().to(device)
+        model.model.vision_tower = vision_tower.half().cuda()
     elif args.precision == "fp32":
-        model = model.float().to(device)
+        model = model.float().cuda()
 
     vision_tower = model.get_model().get_vision_tower()
     vision_tower.to(device=args.local_rank)
@@ -202,14 +199,14 @@ def main(args):
             image_clip = transform_clip.apply_image(image_np)
             clip_resize = image_clip.shape[:2]
             image_clip = preprocess(torch.from_numpy(image_clip).permute(2, 0, 1).contiguous(), img_size=clip_image_processor.size['shortest_edge'])
-            image_clip = image_clip.unsqueeze(0).to(device)
+            image_clip = image_clip.unsqueeze(0).cuda()
         else:
             image_clip = (
                 clip_image_processor.preprocess(image_np, return_tensors="pt")[
                     "pixel_values"
                 ][0]
                 .unsqueeze(0)
-                .to(device)
+                .cuda()
             )
             clip_resize = image_clip.shape[-2:]
         if args.precision == "bf16":
@@ -226,7 +223,7 @@ def main(args):
         image = (
             preprocess(torch.from_numpy(image).permute(2, 0, 1).contiguous())
             .unsqueeze(0)
-            .to(device)
+            .cuda()
         )
         if args.precision == "bf16":
             image = image.bfloat16()
@@ -236,7 +233,7 @@ def main(args):
             image = image.float()
 
         input_ids = tokenizer_image_token(prompt, tokenizer, return_tensors="pt")
-        input_ids = input_ids.unsqueeze(0).to(device)
+        input_ids = input_ids.unsqueeze(0).cuda()
 
         
 
