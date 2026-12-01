@@ -46,6 +46,9 @@ def sigmoid_ce_loss(
     targets: torch.Tensor,
     num_masks: float,
 ):
+
+
+
     """
     Args:
         inputs: A float tensor of arbitrary shape.
@@ -193,7 +196,7 @@ class PixelLMMetaModel:
         else:
             self.visual_model = build_sam_vit_h(self.vision_pretrained)
             for param in self.visual_model.parameters():
-                param.requires_grad = False
+                param.requires_grad = True #Changed
             if config.train_mask_decoder:
                 self.visual_model.mask_decoder.train()
                 for param in self.visual_model.mask_decoder.parameters():
@@ -242,7 +245,7 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
         # import pdb;pdb.set_trace()
         # 
         kwargs.update({
-            "image_feature_scale_num": 2, 
+            "image_feature_scale_num": 1, 
             "pad_train_clip_images": True,
             "resize_vision_tower": True,
             "resize_vision_tower_size": 448,
