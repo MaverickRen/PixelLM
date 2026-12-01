@@ -622,12 +622,15 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
 
         
         return {
-            "loss": loss,
+  "loss": loss,
             "ce_loss": ce_loss,
             "mask_bce_loss": mask_bce_loss,
             "mask_dice_loss": mask_dice_loss,
+            "mask_overlap_loss": mask_overlap_loss,
             "mask_loss": mask_loss,
         }
+
+    
 
     def evaluate(
         self,
