@@ -19,8 +19,6 @@ from model.segment_anything.utils.transforms import ResizeLongestSide
 from utils.utils import (DEFAULT_IM_END_TOKEN, DEFAULT_IM_START_TOKEN,
                          DEFAULT_IMAGE_TOKEN, IMAGE_TOKEN_INDEX)
 
-device = "mps" if torch.backends.mps.is_available() else "cpu"
-
 
 def parse_args(args):
     parser = argparse.ArgumentParser(description="LISA chat")
@@ -128,7 +126,7 @@ vision_tower = model.get_model().get_vision_tower()
 vision_tower.to(dtype=torch_dtype)
 
 if args.precision == "bf16":
-    model = model.bfloat16().to(device)
+    model = model.bfloat16().cuda()
 elif (
     args.precision == "fp16" and (not args.load_in_4bit) and (not args.load_in_8bit)
 ):
