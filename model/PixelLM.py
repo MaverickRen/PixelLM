@@ -46,9 +46,6 @@ def sigmoid_ce_loss(
     targets: torch.Tensor,
     num_masks: float,
 ):
-
-
-
     """
     Args:
         inputs: A float tensor of arbitrary shape.
@@ -196,7 +193,7 @@ class PixelLMMetaModel:
         else:
             self.visual_model = build_sam_vit_h(self.vision_pretrained)
             for param in self.visual_model.parameters():
-                param.requires_grad = False #Changed
+                param.requires_grad = False
             if config.train_mask_decoder:
                 self.visual_model.mask_decoder.train()
                 for param in self.visual_model.mask_decoder.parameters():
@@ -245,7 +242,7 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
         # import pdb;pdb.set_trace()
         # 
         kwargs.update({
-            "image_feature_scale_num": 1, 
+            "image_feature_scale_num": 2, 
             "pad_train_clip_images": True,
             "resize_vision_tower": True,
             "resize_vision_tower_size": 448,
@@ -622,15 +619,12 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
 
         
         return {
-  "loss": loss,
+            "loss": loss,
             "ce_loss": ce_loss,
             "mask_bce_loss": mask_bce_loss,
             "mask_dice_loss": mask_dice_loss,
-            "mask_overlap_loss": mask_overlap_loss,
             "mask_loss": mask_loss,
         }
-
-    
 
     def evaluate(
         self,
@@ -738,8 +732,6 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
             if not self.vision_tower_for_mask:
                 image_embeddings = self.get_visual_embs(images)
             else:
-
-                print("DEBUG img_embeddings:", img_embeddings.shape, "multi_scale_num:", multi_scale_num)
                 
                 img_embeddings = output_image_features.flatten(1, 2)  #[number of question in a batch, dim]
                 img_embeddings = [img_embeddings.view(multi_scale_num, 1024, img_embeddings.shape[-1]).permute(0, 2, 1).view(multi_scale_num, img_embeddings.shape[-1], 32, 32)]
