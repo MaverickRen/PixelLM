@@ -60,6 +60,26 @@ def sigmoid_ce_loss(
     loss = loss.flatten(1, 2).mean(1).sum() / (num_masks + 1e-8)
     return loss
 
+def focal_loss(
+    inputs: torch.Tensor,
+    targets: torch.Tensor,
+    num_masks: float,
+    alpha: float = 0.25,
+    gamma: float = 2.0,
+):
+    
+    p = inputs.sigmoid()
+    c = F.binary_cross_entropy_with_logits(inputs, targets, reduction="none")
+    p_t = p * targets + (1 - p) * (1 - targets)
+    loss = c * ((1 - p_t) ** gamma)
+    alphat = alpha * targets + (1 - alpha) * (1 - targets)
+    loss=alphat * loss
+    loss= loss.flatten(1, 2).mean(1).sum() / (num_masks + 1e-8)
+    return loss
+USE_FOCAL = True 
+
+
+
 def overlap_loss(inputs: torch.Tensor,
     targets: torch.Tensor,
     num_masks: float,
@@ -589,11 +609,17 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
                 gt_mask.shape, pred_mask.shape
             )
              
-      
+            '''
             mask_bce_loss += (
                 sigmoid_ce_loss(pred_mask, gt_mask, num_masks=gt_mask.shape[0])
                 * gt_mask.shape[0]
             )
+            '''
+            if USE_FOCAL:
+                pixel_loss = focal_loss(pred_mask, gt_mask, num_masks=gt_mask.shape[0])
+            else:
+                pixel_loss = sigmoid_ce_loss(pred_mask, gt_mask, num_masks=gt_mask.shape[0])
+            mask_bce_loss += pixel_loss * gt_mask.shape[0]
             mask_dice_loss += (
                 dice_loss(pred_mask, gt_mask, num_masks=gt_mask.shape[0])
                 * gt_mask.shape[0]
