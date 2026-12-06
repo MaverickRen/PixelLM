@@ -1,2 +1,4 @@
 vis_output/test_losses.py
 test_losses.py
+dataset/
+vis_output/
